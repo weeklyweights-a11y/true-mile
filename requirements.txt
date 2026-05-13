@@ -1,0 +1,25 @@
+# Web framework
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.32,<1.0
+
+# Validation / models
+pydantic>=2.9,<3.0
+
+# Database
+aiosqlite>=0.20,<1.0
+
+# Optimization (Phase 2)
+ortools>=9.11,<10.0
+
+# Agent framework + LLM (Phase 3, migrated to google-genai in Phase 6)
+langgraph>=0.2,<1.0
+langchain-core>=0.3,<1.0
+google-genai>=1.0,<2.0
+
+# Config
+python-dotenv>=1.0,<2.0
+
+# Testing (Phase 4)
+pytest>=8.3,<9.0
+pytest-asyncio>=0.24,<2.0
+httpx>=0.27,<1.0

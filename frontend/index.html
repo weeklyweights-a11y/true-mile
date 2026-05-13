@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TrueMile Dispatch Intelligence</title>
+
+    <!-- Tailwind via CDN per .cursorrules line 88 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- React 18 + Babel Standalone (in-browser JSX transform) -->
+    <script
+      crossorigin
+      src="https://unpkg.com/react@18/umd/react.production.min.js"
+    ></script>
+    <script
+      crossorigin
+      src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"
+    ></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+      }
+      body {
+        background: #f8fafc;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        color: #111827;
+      }
+      /* Subtle pulse for newly reassigned load blocks (Step 2). */
+      @keyframes tm-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7);
+        }
+        50% {
+          box-shadow: 0 0 0 4px rgba(234, 179, 8, 0);
+        }
+      }
+      .tm-pulse {
+        animation: tm-pulse 1.4s ease-in-out 2;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div
+        style="
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 100%;
+          color: #6b7280;
+          font-size: 0.875rem;
+        "
+      >
+        Loading fleet data...
+      </div>
+    </div>
+
+    <!-- Single-file React app (Phase 5). data-presets="react" enables JSX. -->
+    <script
+      type="text/babel"
+      data-presets="react"
+      src="/static/app.jsx"
+    ></script>
+  </body>
+</html>

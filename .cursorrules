@@ -1,0 +1,207 @@
+# TrueMile Dispatch Intelligence Demo — Cursor Rules
+
+## Project Context
+
+This is a Weekly Weights project building a dispatch intelligence demo for TrueMile AI, an early-stage trucking startup. The demo showcases a reactive replanning engine with agentic load optimization for mid-size trucking carriers (50-400 trucks). The target audience is the TrueMile founder who is evaluating candidates for an Agentic AI Engineer role. The demo must show deep domain understanding of trucking dispatch, production-grade agent orchestration, guardrails, evaluations, and observability.
+
+This is NOT a toy demo. This is NOT a chatbot. This is a full dispatch operations system with a real optimization engine, five specialized agents under a supervisor, configurable carrier settings, and an evaluation framework.
+
+## Tech Stack (DO NOT deviate)
+
+- Python 3.11+ — all backend code
+- FastAPI — REST API, async endpoints
+- SQLite — single database, all tables, zero external dependencies
+- Google OR-Tools — constraint optimization engine for schedule replanning
+- LangGraph — agent orchestration framework, supervisor pattern, stateful graph
+- Anthropic Claude Sonnet 4 API — LLM for agent reasoning, explainability, email generation
+- React (.jsx single file) — frontend dashboard
+- Tailwind CSS (via CDN) — styling
+- Environment: venv (standard Python virtual environment).
+
+## Architecture
+
+The system has four layers that must stay cleanly separated:
+
+Layer 1 — Optimization Engine (OR-Tools): Takes disruption input + current schedule + carrier settings + constraints. Outputs re-optimized schedule with reassignments and open gaps. This is pure math — no LLM involved.
+
+Layer 2 — Agent Layer (LangGraph + Claude): Five specialized agents under a supervisor. Takes engine output, identifies gaps, scores loads, reads market intelligence, drafts broker outreach, monitors for proactive opportunities. Every agent decision includes plain English explainability.
+
+Layer 3 — Guardrails: Validation layer between engine and agents, and between agents and dispatcher. Blocks illegal assignments, flags suspicious loads, checks cascade impact. Runs BEFORE any recommendation reaches the dispatcher.
+
+Layer 4 — Evals & Learning: Scenario test suite, decision quality scoring, dispatcher override tracking. Runs AFTER decisions to measure system quality and feed back into weights.
+
+These layers do NOT bleed into each other. The engine does not call agents. Agents do not modify the engine. Guardrails validate but do not decide. Evals observe but do not block.
+
+## Coding Standards
+
+### Python
+- Type hints on all function signatures
+- Docstrings on all public functions (explain WHAT it does and WHY, not HOW)
+- Use async/await for FastAPI endpoints
+- Use Pydantic models for all API request/response schemas
+- Use dataclasses for internal data models where Pydantic is overkill
+- f-strings for string formatting
+- pathlib for file paths
+- logging module with structured JSON logs, never print()
+- Functions under 40 lines — if longer, split into helpers
+- Follow PEP 8
+
+### Naming Conventions
+- Files: snake_case (load_scout.py, cascade_check.py)
+- Classes: PascalCase (DispatchState, CarrierSettings)
+- Functions: snake_case (score_load_by_cycle_profit, check_hos_compliance)
+- Constants: UPPER_SNAKE_CASE (MAX_DRIVING_HOURS, DEFAULT_COST_PER_MILE)
+- Database tables: snake_case plural (drivers, loads, carrier_settings)
+- API endpoints: /api/v1/resource-name (kebab-case)
+
+### No Hardcoding
+CRITICAL: Nothing is hardcoded except seed data. All thresholds, weights, costs, penalties, and constraints flow from the carrier_settings table. If a value affects optimization or agent decisions, it must be configurable. Examples:
+- cost_per_mile comes from carrier_settings, not a constant
+- minimum_rate_per_mile comes from carrier_settings, not a constant
+- penalty weights come from carrier_settings, not constants
+- HOS limits (11 hours drive, 10 hours rest, 70 hours rolling) are constants because they are federal law — these CAN be constants
+
+### OR-Tools Specifics
+- Use CP-SAT solver for constraint programming
+- Define hard constraints as strict (model.Add)
+- Define soft constraints as penalty terms in the objective function
+- Always log solve status and solve time
+- Handle INFEASIBLE gracefully — if no valid schedule exists after disruption, return partial solution with explanation of which constraints conflict
+
+### LangGraph Specifics
+- Supervisor pattern — one orchestrator node routes to specialist agent nodes
+- DispatchState TypedDict flows through every node
+- Each agent node reads from state, does its work, writes results back to state
+- Human-in-the-loop implemented as an interrupt node — supervisor pauses, waits for approval
+- Every node appends to trace_log in state — no silent operations
+- Agent nodes do NOT call other agent nodes directly — everything goes through supervisor
+
+### Claude API Specifics
+- Use anthropic Python SDK
+- Model: claude-sonnet-4-20250514
+- Always set max_tokens appropriate to task (500 for scoring rationale, 1000 for emails, 300 for explanations)
+- System prompts for each agent must include: role context, trucking domain knowledge, output format requirements
+- Parse structured output from Claude using XML tags or JSON mode — never rely on free-text parsing
+
+### Frontend
+- Single app.jsx file — no component splitting for demo
+- Tailwind via CDN for styling
+- Minimal clean design — white/light background, clear typography, professional look
+- Calendar grid layout for schedule: drivers as rows, days (Mon-Sat) as columns
+- Color coding: green=dedicated loads, blue=spot loads, grey=empty/deadhead, red=disrupted, yellow=pending approval
+- All data fetched from FastAPI endpoints — no hardcoded frontend data
+- Loading states on all async operations
+- Error handling on all API calls
+
+### Error Handling
+- FastAPI: HTTPException with meaningful messages
+- OR-Tools: handle INFEASIBLE, OPTIMAL, FEASIBLE statuses
+- Claude API: handle rate limits, timeouts, malformed responses with retry (max 3)
+- LangGraph: handle node failures gracefully — log error, skip to next viable step, never crash the full flow
+- SQLite: handle connection errors, constraint violations
+- Frontend: show error messages to user, never fail silently
+
+## API Response Shapes
+
+All endpoints follow these shapes consistently:
+
+Success (single item): { "data": { ... } }
+Success (list): { "data": [...], "pagination": { ... } }
+Error: { "detail": "Human-readable error message" }
+
+All endpoints prefixed with /api/v1/.
+
+## Git Rules
+
+- Commit after EVERY working feature. Small, frequent commits.
+- Format: type(scope): short description
+- Types: feat, fix, docs, data, refactor, test, chore
+- Scopes: engine, agents, guardrails, evals, frontend, data, config, api
+- Subject line: max 72 characters, lowercase, no period at end
+- Imperative mood: "add" not "added", "fix" not "fixes"
+- One logical change per commit — do not bundle unrelated changes
+- Work on main. No branch overhead.
+- Never commit: .env, __pycache__, node_modules, .DS_Store, *.db, venv/
+
+Examples:
+  feat(engine): add HOS hard constraint to OR-Tools model
+  feat(agents): implement load scout with cycle profit scoring
+  feat(guardrails): add rate sanity check against market averages
+  test(evals): add 8 scenario test suite for engine validation
+  data(seed): populate 8 drivers with realistic profiles
+  fix(agents): handle Claude API timeout in broker outreach
+  docs: add architecture overview to README
+
+## Project Structure
+
+truemile-demo/
+├── .cursorrules
+├── PROJECT.md
+├── TASKS.md
+├── README.md
+├── .env.example
+├── .gitignore
+├── requirements.txt
+├── backend/
+│   ├── main.py                 (FastAPI app, all endpoints)
+│   ├── config.py               (env vars, constants like HOS federal limits)
+│   ├── database.py             (SQLite connection, table creation)
+│   ├── models.py               (Pydantic schemas for API)
+│   ├── seed_data.py            (realistic sample data population)
+│   ├── drive_times.py          (city-to-city drive time/distance lookup matrix)
+│   ├── optimizer/
+│   │   ├── __init__.py
+│   │   ├── engine.py           (OR-Tools CP-SAT model, main solve function)
+│   │   ├── constraints.py      (hard + soft constraint definitions)
+│   │   └── scoring.py          (cycle profit formula, configurable weights)
+│   ├── agents/
+│   │   ├── __init__.py
+│   │   ├── state.py            (DispatchState TypedDict definition)
+│   │   ├── supervisor.py       (LangGraph graph definition, routing logic)
+│   │   ├── replanning.py       (explainability agent — plain English cascade reasoning)
+│   │   ├── load_scout.py       (load board scoring by cycle profit)
+│   │   ├── market_intel.py     (market conditions analysis per city)
+│   │   ├── broker_outreach.py  (email generation + negotiation strategy)
+│   │   └── schedule_monitor.py (proactive opportunity detection)
+│   ├── guardrails/
+│   │   ├── __init__.py
+│   │   ├── validator.py        (hard constraint validation — HOS, equipment, weight, time)
+│   │   ├── profitability.py    (minimum score floor check)
+│   │   ├── rate_check.py       (rate vs market average sanity check)
+│   │   ├── cascade_check.py    (downstream conflict detection)
+│   │   └── feasibility.py      (can driver physically reach pickup in time)
+│   ├── evals/
+│   │   ├── __init__.py
+│   │   ├── scenarios.py        (8 predefined test cases)
+│   │   ├── quality_scorer.py   (A/B/C/D/F grading per decision)
+│   │   └── override_tracker.py (dispatcher feedback logging + weight adjustment)
+│   └── tracer/
+│       ├── __init__.py
+│       └── trace_logger.py     (structured event logging to SQLite + in-memory)
+├── frontend/
+│   └── app.jsx                 (React single page — all 7 screens)
+├── tests/
+│   └── test_scenarios.py       (automated eval runner — pytest)
+└── docs/
+    ├── PHASE_1_SPEC.md
+    ├── PHASE_2_SPEC.md
+    ├── PHASE_3_SPEC.md
+    ├── PHASE_4_SPEC.md
+    ├── PHASE_5_SPEC.md
+    └── PHASE_6_SPEC.md
+
+## Non-Negotiable
+
+- PROJECT.md is the source of truth for product decisions
+- Phase specs define scope — don't add extra features not in the spec
+- Zero code in phase specs — Cursor writes all implementation
+- OR-Tools is the optimization engine — do not substitute with simple rule-based logic
+- LangGraph supervisor pattern — do not use ReAct, do not use CrewAI, do not use raw LangChain agents
+- Claude Sonnet 4 via Anthropic API — do not substitute with OpenAI or local models
+- Every agent decision must have plain English explainability
+- Every agent action must be logged to trace
+- All carrier-specific values come from carrier_settings — never hardcode operational parameters
+- Disruptions are triggered manually from the frontend — there is no automatic disruption detection
+- Human-in-the-loop is mandatory before any load is booked
+- The 8 scenario test suite must all pass before the project is considered complete
+- Use Python venv for virtual environment — no conda, no poetry, no Docker. Just python -m venv venv and pip install -r requirements.txt.
