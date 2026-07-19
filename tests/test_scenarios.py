@@ -31,11 +31,11 @@ async def test_all_scenarios() -> None:
     )
 
 
-if __name__ == "__main__":
-    summary = asyncio.run(_main())
-    print(summary)
-
-
 async def _main() -> dict:
     await init_db()
     return await run_all_scenarios()
+
+
+if __name__ == "__main__":
+    summary = asyncio.run(_main())
+    print(summary)

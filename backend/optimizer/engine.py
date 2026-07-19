@@ -29,9 +29,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from time import perf_counter
-from typing import Any, Iterable, Mapping
+from typing import Any, Mapping
 
 from ortools.sat.python import cp_model
 
