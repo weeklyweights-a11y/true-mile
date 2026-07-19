@@ -33,7 +33,6 @@ from langgraph.graph import END, StateGraph
 
 from backend.agents._data import (
     fetch_carrier_settings,
-    fetch_driver,
     fetch_market_conditions_by_city,
 )
 from backend.agents.broker_outreach import broker_outreach_node

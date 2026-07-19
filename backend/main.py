@@ -66,7 +66,6 @@ from backend.models import (
     SuccessList,
     SuccessSingle,
     TraceComponent,
-    TraceEventType,
     TraceLogResponse,
     TruckResponse,
     UnassignedLoadResponse,
@@ -79,8 +78,8 @@ from backend.optimizer.constraints import (
     check_all_hard_constraints,
 )
 from backend.optimizer.scoring import score_load
-from backend.seed import current_week_monday, seed_all
-from backend.tracer.trace_logger import log_trace, start_flow as tracer_start_flow
+from backend.seed import seed_all
+from backend.tracer.trace_logger import start_flow as tracer_start_flow
 from backend.agents import schedule_monitor as schedule_monitor_module
 from backend.agents import supervisor as supervisor_module
 from backend.evals import override_tracker as override_tracker_module
